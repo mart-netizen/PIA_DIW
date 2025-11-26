@@ -1,0 +1,45 @@
+:root{
+    --verde-primario: green;
+    --black: black;
+    --accent: #ffa552;
+    --muted: black;
+    --glass: rgba(255,255,255,0.65);
+  }
+  *{box-sizing:border-box;font-family:'Poppins',system-ui,Arial, sans-serif}
+  body{background: linear-gradient(180deg, #f6fbf6 0%, #fbf7ef 60%); color:#222}
+  header.navbar{backdrop-filter: blur(6px); background: linear-gradient(90deg, rgba(255,255,255,0.85), rgba(255,255,255,0.6));}
+  .brand{font-weight:600; color:var(--verde-primario); letter-spacing:0.4px}
+
+  /* Hero */
+  .hero{padding:3.5rem 1rem; text-align:center}
+  .hero h1{font-size:2.1rem; animation:fadeInUp .7s ease both}
+  .hero p{color:var(--muted); margin-top:.6rem; animation:fadeInUp .9s ease both}
+
+  /* Card grid */
+  .products{padding:2rem 1rem}
+  .card-product{border-radius:16px; transition:transform .22s ease, box-shadow .22s ease; overflow:hidden}
+  .card-product:hover{transform:translateY(-6px); box-shadow:0 14px 30px rgba(34,34,34,0.08)}
+  .product-img{height:140px; object-fit:cover}
+
+  /* Hover color on special words */
+  .highlight{position:relative; cursor:pointer}
+  .highlight::after{content:''; position:absolute; left:0; right:0; bottom:-3px; height:3px; background:linear-gradient(90deg,var(--accent), var(--verde-primario)); transition:transform .25s cubic-bezier(.2,.9,.3,1); transform:scaleX(0); transform-origin:left}
+  .highlight:hover::after{transform:scaleX(1)}
+  .highlight:hover{color:var(--verde-primario)}
+
+  /* Offcanvas Cart */
+  .cart-item{display:flex; gap:.7rem; align-items:center; padding:.6rem 0; border-bottom:1px dashed rgba(0,0,0,0.06)}
+  .cart-thumb{width:56px; height:44px; object-fit:cover; border-radius:8px}
+
+  /* Progress bars */
+  .nutri-bars .progress{height:14px; border-radius:10px; overflow:hidden}
+
+  /* micro animations */
+  @keyframes fadeInUp{from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none}}
+  .fade-in{animation:fadeInUp .6s ease both}
+
+  /* footer */
+  footer{padding:2rem 1rem; color:var(--muted)}
+
+  /* responsive tweaks */
+  @media(min-width:992px){ .hero h1{font-size:2.6rem} }

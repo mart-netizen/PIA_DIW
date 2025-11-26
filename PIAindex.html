@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NutriMarket — Mercado Nutricional</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --verde-primario:#6fbf73;
+      --accent:#ffa552;
+      --muted:#6b6b6b;
+      --bg1: linear-gradient(180deg,#f6fbf6 0%, #fbf7ef 60%);
+    }
+    *{box-sizing:border-box;font-family:'Poppins',system-ui,Arial, sans-serif}
+    body{background:var(--bg1); color:#222; padding-bottom:60px;}
+    .navbar{backdrop-filter: blur(6px); background:rgba(255,255,255,0.85);}
+    .brand{font-weight:600;color:var(--verde-primario)}
+    .hero{padding:3rem 1rem;text-align:center}
+    .hero h1{font-size:2rem; animation:fadeInUp .6s both}
+    .highlight{cursor:pointer; position:relative}
+    .highlight::after{content:'';position:absolute;left:0;right:0;bottom:-3px;height:3px;background:linear-gradient(90deg,var(--accent),var(--verde-primario));transform:scaleX(0);transform-origin:left;transition:transform .25s cubic-bezier(.2,.9,.3,1)}
+    .highlight:hover::after{transform:scaleX(1)}
+    .card-product{border-radius:12px; transition:transform .2s, box-shadow .2s}
+    .card-product:hover{transform:translateY(-6px); box-shadow:0 14px 30px rgba(34,34,34,0.08)}
+    .product-img{height:160px; object-fit:cover; border-top-left-radius:12px; border-top-right-radius:12px}
+    .cart-item{display:flex; gap:.7rem; align-items:center; padding:.6rem 0; border-bottom:1px dashed rgba(0,0,0,0.06)}
+    .cart-thumb{width:56px;height:44px; object-fit:cover; border-radius:8px}
+    .nutri-bars .progress{height:14px; border-radius:10px}
+    @keyframes fadeInUp{from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none}}
+    footer{padding:2rem 1rem;color:var(--muted)}
+    @media(min-width:992px){ .hero h1{font-size:2.6rem} }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg px-3 shadow-sm sticky-top">
+  <div class="container-fluid">
+    <a class="navbar-brand brand" href="#">NutriMarket</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navmenu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navmenu">
+      <ul class="navbar-nav ms-auto align-items-lg-center">
+        <li class="nav-item"><a class="nav-link" href="#catalog">Productos</a></li>
+        <li class="nav-item"><a class="nav-link" href="#info">Resumen</a></li>
+        <li class="nav-item pe-2"><a class="nav-link" href="#about">Equipo</a></li>
+        <li class="nav-item">
+          <button class="btn btn-outline-success" data-bs-toggle="offcanvas" data-bs-target="#cartCanvas">
+            🧺 Carrito <span id="cartCount" class="badge bg-success ms-2">0</span>
+          </button>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<header class="hero container">
+  <h1 class="fade-in">Mercado de <span class="highlight">Frutas</span> y <span class="highlight">Verduras</span> — Controla tus nutrientes</h1>
+  <p class="mx-auto" style="max-width:760px;color:var(--muted)">Agrega productos al carrito y observa cómo se suman <span class="highlight">proteínas</span>, <span class="highlight">lípidos</span>, <span class="highlight">azúcares</span>, <span class="highlight">calcio</span> y <span class="highlight">potasio</span>.</p>
+  <div class="mt-3">
+    <a href="#catalog" class="btn btn-success btn-lg me-2">Ver catálogo</a>
+    <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#helpModal">¿Cómo funciona?</button>
+  </div>
+</header>
+
+<main class="container">
+  <div class="row">
+    <aside class="col-lg-3 d-none d-lg-block">
+      <div class="card p-3 shadow-sm mb-4">
+        <h5 class="mb-3">Filtros rápidos</h5>
+        <div class="d-grid gap-2">
+          <button class="btn btn-light" onclick="applyFilter('low_protein')">Menos proteína</button>
+          <button class="btn btn-light" onclick="applyFilter('high_lipid')">Más lípidos</button>
+          <button class="btn btn-light" onclick="applyFilter('high_potassium')">Alto potasio</button>
+          <button class="btn btn-outline-secondary" onclick="resetFilter()">Limpiar</button>
+        </div>
+      </div>
+    </aside>
+
+    <section id="catalog" class="col-lg-9">
+      <div id="productsGrid" class="row products py-3"></div>
+    </section>
+  </div>
+
+  <section id="info" class="mt-4">
+    <div class="card p-3 shadow-sm">
+      <h4>Resumen nutricional (carrito)</h4>
+      <p class="text-muted">Totales y progreso frente a recomendaciones diarias.</p>
+
+      <div class="row nutri-bars">
+        <div class="col-md-6 mb-3">
+          <label>Proteína (<small>recomendado: 50 g</small>)</label>
+          <div class="progress"><div id="barProtein" class="progress-bar bg-success" role="progressbar" style="width:0%"></div></div>
+        </div>
+
+        <div class="col-md-6 mb-3">
+          <label>Azúcares (<small>recomendado: máx 50 g</small>)</label>
+          <div class="progress"><div id="barSugar" class="progress-bar bg-warning" role="progressbar" style="width:0%"></div></div>
+        </div>
+
+        <div class="col-md-6 mb-3">
+          <label>Calcio (<small>recomendado: 1000 mg</small>)</label>
+          <div class="progress"><div id="barCalcium" class="progress-bar bg-info" role="progressbar" style="width:0%"></div></div>
+        </div>
+
+        <div class="col-md-6 mb-3">
+          <label>Potasio (<small>recomendado: 3500 mg</small>)</label>
+          <div class="progress"><div id="barPotassium" class="progress-bar bg-primary" role="progressbar" style="width:0%"></div></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+</main>
+
+<!-- Offcanvas Cart -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="cartCanvas">
+  <div class="offcanvas-header">
+    <h5 class="offcanvas-title">Tu Carrito</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <div class="offcanvas-body p-3">
+    <div id="cartList"></div>
+
+    <div class="mt-3">
+      <h6>Totales</h6>
+      <p id="totalsText" class="mb-1 small text-muted">0 porciones</p>
+      <ul class="list-unstyled small">
+        <li>Proteína: <strong id="totProtein">0</strong> g</li>
+        <li>Lípidos: <strong id="totLipid">0</strong> g</li>
+        <li>Azúcares: <strong id="totSugar">0</strong> g</li>
+        <li>Calcio: <strong id="totCalcium">0</strong> mg</li>
+        <li>Potasio: <strong id="totPotassium">0</strong> mg</li>
+      </ul>
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline-danger" onclick="clearCart()">Vaciar carrito</button>
+        <button class="btn btn-success" onclick="checkout()">Simular análisis</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Help Modal -->
+<div class="modal fade" id="helpModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Cómo funciona</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p>Añade porciones al carrito. El panel muestra totales de proteína, lípidos, azúcares, calcio y potasio. El archivo <code>dataset.json</code> debe estar en el mismo directorio que este <code>index.html</code>.</p>
+        <ul>
+          <li>Dataset: JSON con los campos (por ejemplo: <code>protein</code>, <code>lipid</code>, <code>sugar</code>, <code>calcium</code>, <code>potassium</code>).</li>
+          <li>Imágenes: se cargan automáticamente por nombre desde Unsplash.</li>
+          <li>Fácil de conectar a GitHub Pages.</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="mt-5">
+  <div class="container text-center">
+    <small>Proyecto integrador — NutriMarket • Diseño de interfaces Web | Aprendizaje Supervisado | Diseño BD</small>
+  </div>
+</footer>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+/* ========= CONFIG ========= */
+const DATA_URL = "dataset.json"; // coloca dataset.json en el mismo repo/dir
+const DAILY = {
+  protein: 50,   // g
+  sugar: 50,     // g (max)
+  calcium: 1000, // mg
+  potassium: 3500// mg
+};
+
+/* ========= STATE ========= */
+let products = [];
+let cart = {}; // index -> quantity (number of porciones, cada porción es 'portion' en dataset)
+
+/* ========= FETCH DATA ========= */
+async function loadDataset() {
+  try {
+    const res = await fetch(DATA_URL);
+    if(!res.ok) throw new Error("No se pudo cargar dataset.json");
+    products = await res.json();
+    // normalize: ensure numeric fields
+    products = products.map(p => ({
+      ...p,
+      protein: Number(p.protein) || 0,
+      lipid: Number(p.lipid) || 0,
+      sugar: Number(p.sugar) || 0,
+      calcium: Number(p.calcium) || 0,
+      potassium: Number(p.potassium) || 0,
+      portion: Number(p.portion) || 100
+    }));
+    renderProducts(products);
+    renderCart();
+    updateTotals();
+  } catch (err) {
+    console.error(err);
+    document.getElementById('productsGrid').innerHTML = `<div class="alert alert-warning w-100">Error cargando el dataset. Asegúrate de que <code>dataset.json</code> esté en el mismo directorio.</div>`;
+  }
+}
+
+/* ========= RENDER PRODUCTS ========= */
+function renderProducts(list = products){
+  const grid = document.getElementById('productsGrid');
+  grid.innerHTML = '';
+  list.forEach((p, idx) => {
+    const col = document.createElement('div');
+    col.className = 'col-sm-6 col-md-4 mb-4';
+    // Unsplash image search (dynamic). If unavailable, browser will show fallback.
+    const imgUrl = `https://source.unsplash.com/600x400/?${encodeURIComponent(p.name)}`;
+
+    col.innerHTML = `
+      <div class="card card-product h-100">
+        <img src="${imgUrl}" loading="lazy" class="product-img" alt="${p.name}">
+        <div class="card-body">
+          <h5 class="card-title">${p.name}</h5>
+          <p class="small text-muted mb-1">${p.portion} g</p>
+
+          <p class="small mb-2">
+            Proteína: <strong>${p.protein} g</strong><br>
+            Lípidos: <strong>${p.lipid} g</strong><br>
+            Azúcares: <strong>${p.sugar} g</strong><br>
+            Calcio: <strong>${p.calcium} mg</strong><br>
+            Potasio: <strong>${p.potassium} mg</strong>
+          </p>
+
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <input type="number" min="1" value="1" id="qty-${idx}" class="form-control form-control-sm" style="width:90px; display:inline-block" />
+              <small class="ms-1">× porción</small>
+            </div>
+            <button class="btn btn-sm btn-outline-success" onclick="addToCart(${idx})">Agregar</button>
+          </div>
+        </div>
+      </div>
+    `;
+    grid.appendChild(col);
+  });
+}
+
+/* ========= CART FUNCTIONS ========= */
+function addToCart(index){
+  const qtyInput = document.getElementById(`qty-${index}`);
+  let qty = Number(qtyInput?.value) || 1;
+  if(qty <= 0) return;
+  if(!cart[index]) cart[index] = 0;
+  cart[index] += qty;
+  renderCart();
+  updateTotals();
+  // open offcanvas
+  const offEl = document.getElementById('cartCanvas');
+  bootstrap.Offcanvas.getOrCreateInstance(offEl).show();
+}
+
+function changeQty(index, delta){
+  cart[index] = Math.max(0, (cart[index] || 0) + delta);
+  if(cart[index] === 0) delete cart[index];
+  renderCart();
+  updateTotals();
+}
+
+function removeItem(index){
+  delete cart[index];
+  renderCart();
+  updateTotals();
+}
+
+function clearCart(){
+  cart = {};
+  renderCart();
+  updateTotals();
+}
+
+function renderCart(){
+  const list = document.getElementById('cartList');
+  list.innerHTML = '';
+  const ids = Object.keys(cart);
+  if(ids.length === 0){
+    list.innerHTML = '<p class="text-muted">Tu carrito está vacío.</p>';
+  } else {
+    ids.forEach(key => {
+      const idx = Number(key);
+      const p = products[idx];
+      const qty = cart[key];
+      const div = document.createElement('div');
+      div.className = 'cart-item';
+      const imgUrl = `https://source.unsplash.com/200x150/?${encodeURIComponent(p.name)}`;
+      div.innerHTML = `
+        <img src="${imgUrl}" class="cart-thumb" alt="${p.name}">
+        <div class="flex-grow-1">
+          <strong>${p.name}</strong>
+          <div class="small text-muted">${qty} × ${p.portion} g</div>
+          <div class="small text-muted">Prot: ${(p.protein * qty).toFixed(1)} g • Lip: ${(p.lipid * qty).toFixed(1)} g</div>
+        </div>
+        <div class="text-end">
+          <div class="mb-2">
+            <button class="btn btn-sm btn-outline-secondary" onclick="changeQty(${idx}, -1)">-</button>
+            <button class="btn btn-sm btn-outline-secondary" onclick="changeQty(${idx}, 1)">+</button>
+          </div>
+          <button class="btn btn-sm btn-danger" onclick="removeItem(${idx})">Eliminar</button>
+        </div>
+      `;
+      list.appendChild(div);
+    });
+  }
+  document.getElementById('cartCount').innerText = Object.values(cart).reduce((s,n) => s + n, 0);
+  document.getElementById('totalsText').innerText = `${Object.values(cart).reduce((s,n) => s + n, 0)} porciones`;
+}
+
+/* ========= TOTALS & PROGRESS ========= */
+function updateTotals(){
+  let totals = {protein:0, lipid:0, sugar:0, calcium:0, potassium:0};
+  Object.keys(cart).forEach(key => {
+    const idx = Number(key);
+    const p = products[idx];
+    const qty = cart[key];
+    totals.protein += (p.protein || 0) * qty;
+    totals.lipid += (p.lipid || 0) * qty;
+    totals.sugar += (p.sugar || 0) * qty;
+    totals.calcium += (p.calcium || 0) * qty;
+    totals.potassium += (p.potassium || 0) * qty;
+  });
+
+  // update text
+  document.getElementById('totProtein').innerText = totals.protein.toFixed(1);
+  document.getElementById('totLipid').innerText = totals.lipid.toFixed(1);
+  document.getElementById('totSugar').innerText = totals.sugar.toFixed(1);
+  document.getElementById('totCalcium').innerText = Math.round(totals.calcium);
+  document.getElementById('totPotassium').innerText = Math.round(totals.potassium);
+
+  // progress bars (%)
+  function pct(val, rec){ return Math.min(100, Math.round((val / rec) * 100)); }
+  document.getElementById('barProtein').style.width = pct(totals.protein, DAILY.protein) + '%';
+  document.getElementById('barProtein').setAttribute('aria-valuenow', pct(totals.protein, DAILY.protein));
+  document.getElementById('barSugar').style.width = pct(totals.sugar, DAILY.sugar) + '%';
+  document.getElementById('barCalcium').style.width = pct(totals.calcium, DAILY.calcium) + '%';
+  document.getElementById('barPotassium').style.width = pct(totals.potassium, DAILY.potassium) + '%';
+}
+
+/* ========= FILTERS ========= */
+let activeFilter = null;
+function applyFilter(q){
+  activeFilter = q;
+  let filtered = products.slice();
+  if(q === 'low_protein') filtered = filtered.sort((a,b) => a.protein - b.protein);
+  if(q === 'high_lipid') filtered = filtered.sort((a,b) => b.lipid - a.lipid);
+  if(q === 'high_potassium') filtered = filtered.sort((a,b) => b.potassium - a.potassium);
+  renderProducts(filtered);
+}
+function resetFilter(){ activeFilter = null; renderProducts(products); }
+
+/* ========= CHECKOUT (simulación) ========= */
+function checkout(){
+  // export JSON del carrito para ML/BD si quisieran
+  const cartItems = Object.keys(cart).map(k => {
+    const idx = Number(k);
+    return { product: products[idx].name, portion_g: products[idx].portion, quantity: cart[k], protein: products[idx].protein, lipid: products[idx].lipid, sugar: products[idx].sugar, calcium: products[idx].calcium, potassium: products[idx].potassium };
+  });
+  const blob = new Blob([JSON.stringify(cartItems, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'cart_export.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  alert('Se ha descargado un JSON con el contenido del carrito (simulación de exportación para análisis).');
+}
+
+/* ========= INIT ========= */
+loadDataset();
+</script>
+</body>
+</html>
